@@ -101,6 +101,8 @@ input::placeholder { color:rgba(255,255,255,0.4); }
 }
 td.income { color:#6be3c7; font-weight:700; }
 td.expense { color:#ff9b9b; font-weight:700; }
+td.investment { color:#7aa2ff; font-weight:700; }
+
 
 .footer { text-align:center; color:var(--muted); margin-top:20px; }
 
