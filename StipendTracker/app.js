@@ -6,43 +6,43 @@ let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
 
 const totalEl = $("total-stipend");
 const spentEl = $("total-expense");
+const investEl = $("total-investment");
 const remainEl = $("remaining");
 const listEl = $("transactions-list");
 const countEl = $("count");
 
-// Donut chart (unchanged)
+// Pie chart with 3 types
 const pie = new Chart($("pieChart"), {
   type:"doughnut",
-  data:{ labels:["Income","Expense"], datasets:[{ data:[0,0], backgroundColor:["#6be3c7","#ff9b9b"] }] },
+  data:{
+    labels:["Income","Expense","Investment"],
+    datasets:[{
+      data:[0,0,0],
+      backgroundColor:["#6be3c7","#ff9b9b","#7aa2ff"]
+    }]
+  },
   options:{ plugins:{ legend:{labels:{color:"#ccc"}} } }
 });
 
-// Combined Stacked Bar + Balance Line Chart (smaller, compact)
+// Bar chart + line chart
 const trend = new Chart($("barChart"), {
   type: "bar",
   data: {
     labels: [],
     datasets: [
-      {
-        label: "Income",
-        data: [],
-        backgroundColor: "#6be3c7",
-      },
-      {
-        label: "Expense",
-        data: [],
-        backgroundColor: "#ff9b9b",
-      },
+      { label: "Income", data: [], backgroundColor: "#6be3c7" },
+      { label: "Expense", data: [], backgroundColor: "#ff9b9b" },
+      { label: "Investment", data: [], backgroundColor: "#7aa2ff" },
       {
         label: "Balance",
         type: "line",
         data: [],
-        borderColor: "#7aa2ff",
-        backgroundColor: "rgba(122,162,255,0.1)",
+        borderColor: "#f5f5f5",
+        backgroundColor: "rgba(255,255,255,0.1)",
         fill: true,
         borderWidth: 2,
         tension: 0.35,
-        pointRadius: 2,  // smaller points
+        pointRadius: 2,
       },
     ],
   },
@@ -65,25 +65,28 @@ function save(){ localStorage.setItem("transactions", JSON.stringify(transaction
 function refresh(){
   const income = transactions.filter(t=>t.type==="income").reduce((a,t)=>a+t.amount,0);
   const expense = transactions.filter(t=>t.type==="expense").reduce((a,t)=>a+t.amount,0);
+  const investment = transactions.filter(t=>t.type==="investment").reduce((a,t)=>a+t.amount,0);
 
   totalEl.textContent = formatCurrency(income);
   spentEl.textContent = formatCurrency(expense);
-  remainEl.textContent = formatCurrency(income-expense);
+  investEl.textContent = formatCurrency(investment);
+  remainEl.textContent = formatCurrency(income - expense - investment);
 
-  pie.data.datasets[0].data=[income,expense];
+  pie.data.datasets[0].data=[income,expense,investment];
   pie.update();
 
-  // Update trend chart
   const dates=[...new Set(transactions.map(t=>t.date))].sort();
   trend.data.labels = dates;
 
   let runningBalance = 0;
   trend.data.datasets[0].data = dates.map(d => transactions.filter(t=>t.date===d && t.type==="income").reduce((a,t)=>a+t.amount,0));
   trend.data.datasets[1].data = dates.map(d => transactions.filter(t=>t.date===d && t.type==="expense").reduce((a,t)=>a+t.amount,0));
-  trend.data.datasets[2].data = dates.map((d,i) => {
+  trend.data.datasets[2].data = dates.map(d => transactions.filter(t=>t.date===d && t.type==="investment").reduce((a,t)=>a+t.amount,0));
+  trend.data.datasets[3].data = dates.map((d,i) => {
     const inc = trend.data.datasets[0].data[i];
     const exp = trend.data.datasets[1].data[i];
-    runningBalance += (inc - exp);
+    const inv = trend.data.datasets[2].data[i];
+    runningBalance += (inc - exp - inv);
     return runningBalance;
   });
 
@@ -99,7 +102,10 @@ function refresh(){
       <td><button class="btn ghost" data-i="${i}">X</button></td>`;
     listEl.appendChild(tr);
   });
-  listEl.querySelectorAll("button").forEach(b=>b.onclick=e=>{transactions.splice(e.target.dataset.i,1);save();refresh();});
+  listEl.querySelectorAll("button").forEach(b=>b.onclick=e=>{
+    transactions.splice(e.target.dataset.i,1);
+    save();refresh();
+  });
   countEl.textContent=transactions.length+" items";
 }
 
@@ -121,7 +127,8 @@ $("seedBtn").onclick=()=>{
     {title:"Monthly stipend",amount:25000,type:"income",date:today()},
     {title:"Books",amount:1200,type:"expense",date:today()},
     {title:"Snacks",amount:400,type:"expense",date:today()},
-    {title:"Part-time work",amount:5000,type:"income",date:today()}
+    {title:"Part-time work",amount:5000,type:"income",date:today()},
+    {title:"Mutual Funds",amount:2000,type:"investment",date:today()}
   );
   save();refresh();
 };
